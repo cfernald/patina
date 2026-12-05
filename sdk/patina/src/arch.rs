@@ -11,6 +11,11 @@
 pub mod system_context;
 pub use system_context::SystemContextDiagnostics;
 
+#[cfg(target_arch = "aarch64")]
+pub mod psci;
+#[cfg(target_arch = "aarch64")]
+pub(crate) mod smccc;
+
 cfg_select! {
     not(target_os = "uefi") => {
         #[cfg_attr(coverage, coverage(off))]
