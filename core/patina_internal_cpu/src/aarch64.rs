@@ -10,6 +10,8 @@ pub(crate) mod interrupts;
 #[cfg(feature = "alloc")]
 pub(crate) mod mp;
 pub(crate) mod paging;
+pub mod psci;
+pub(crate) mod smccc;
 
 #[allow(unused)]
 pub use interrupts::{ExceptionContextAArch64 as ExceptionContextArch, InterruptsAarch64 as Interrupts};
