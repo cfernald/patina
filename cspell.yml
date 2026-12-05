@@ -1,32 +1,23 @@
-# @file cspell.yml
-#
-# CSpell configuration file
-#
-##
-# Copyright (c) Microsoft Corporation
-# SPDX-License-Identifier: Apache-2.0
-##
 version: "0.2"
 language: en
 dictionaries:
-  - "makefile"
-  - "rust"
+  - makefile
+  - rust
 ignorePaths:
   - "**/target/**"
   - "**/book/**"
   - "**/contributors.md"
   - "**/docs/mermaid.min.js"
   - "**/*.asm"
-  - "deny.toml"
-  - "Makefile.toml"
+  - deny.toml
+  - Makefile.toml
   - "**/patina_debugger/src/arch/xml/**"
-  - "supply-chain/**"
-# ignore hex numbers, asm blocks and patterns like xxxx'xxxxx used in describing bit patterns
+  - supply-chain/**
 ignoreRegExpList:
-  - "/0x[0-9a-fA-F]+/"
-  - ".*asm!\\([\\s\\S]*?\\);"
-  - ".*'x*"
-  - ".*(?:read_sysreg!|write_sysreg!|print_sysreg!)\\([^)]*\\).*"
+  - /0x[0-9a-fA-F]+/
+  - .*asm!\([\s\S]*?\);
+  - .*'x*
+  - .*(?:read_sysreg!|write_sysreg!|print_sysreg!)\([^)]*\).*
 minWordLength: 5
 caseSensitive: false
 allowCompoundWords: true
@@ -55,8 +46,6 @@ words:
   - cdrom
   - celeron
   - chardev
-  - mwait
-  - xapic
   - clangpdb
   - cntfrq
   - cntpct
@@ -104,8 +93,8 @@ words:
   - fnent
   - funty
   - fvmain
-  - fxsave
   - fxrstor
+  - fxsave
   - gantt
   - gdbstub
   - genfw
@@ -163,6 +152,7 @@ words:
   - msdia
   - mtrrcap
   - mtrrs
+  - mwait
   - nasmb
   - nestedfv
   - nocapture
@@ -221,9 +211,10 @@ words:
   - rustonomicon
   - rwlock
   - sgram
-  - smbus
   - smbase
   - smbases
+  - smbus
+  - smccc
   - smcport
   - smiport
   - smmrevid
@@ -281,6 +272,7 @@ words:
   - withf
   - writelncrlf
   - wrmsr
+  - xapic
   - xdata
   - xtask
   - xxxxxxxxxb
