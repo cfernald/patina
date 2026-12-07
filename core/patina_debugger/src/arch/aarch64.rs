@@ -7,7 +7,7 @@ use core::{
 
 use gdbstub::arch::{RegId, Registers};
 use patina::{read_sysreg, write_sysreg};
-use patina_internal_cpu::{interrupts::ExceptionContext, paging::PatinaPageTable};
+use patina_internal_cpu::{aarch64::psci::Psci, interrupts::ExceptionContext, paging::PatinaPageTable};
 
 use crate::{ExceptionInfo, ExceptionType};
 
@@ -205,11 +205,9 @@ impl DebuggerArch for Aarch64Arch {
     }
 
     fn reboot() {
-        // reboot through PSCI SYSTEM_RESET
-        // SAFETY: This directly loads a value into x0, but this is safe here because we are rebooting anyway
-        // so this doesn't matter if we clobber x0.
-        unsafe {
-            asm!("ldr x0, =0x84000009", "smc 0");
+        match Psci::new().and_then(|psci| psci.system_reset()) {
+            Ok(never) => match never {},
+            Err(error) => log::error!("PSCI system reset failed: {error:?}"),
         }
     }
 
