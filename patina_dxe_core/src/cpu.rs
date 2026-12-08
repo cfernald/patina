@@ -26,6 +26,10 @@ pub(crate) use perf_timer::PerfTimer;
 #[derive(Default)]
 pub(crate) struct MpServicesEnabled(pub(crate) bool);
 
+/// Platform-selected PSCI transport for `AArch64` MP Services.
+#[cfg(target_arch = "aarch64")]
+pub use patina_internal_cpu::aarch64::psci::Conduit as PsciConduit;
+
 use efi_cpu::EfiCpu;
 use patina_internal_cpu::interrupts::Interrupts;
 pub use patina_internal_cpu::interrupts::{ExceptionContext, ExceptionContextX64, ExceptionType, InterruptHandler};
@@ -128,6 +132,12 @@ pub trait CpuInfo {
         &[]
     }
 
+    /// Selects the platform-wide PSCI conduit configured during CPU initialization.
+    ///
+    /// Defaults to SMC. Platforms which use the HVC conduit must override this value.
+    #[cfg(target_arch = "aarch64")]
+    const PSCI_CONDUIT: PsciConduit = PsciConduit::Smc;
+
     /// Enables the Patina MP services component from the DXE Core.
     ///
     /// - If `true`, MP services will be installed.
@@ -139,9 +149,13 @@ pub trait CpuInfo {
 }
 
 #[cfg_attr(coverage, coverage(off))]
-pub fn initialize_cpu_subsystem(
-    exception_handlers: &[(ExceptionType, &'static dyn InterruptHandler)],
-) -> crate::error::Result<Interrupts> {
+pub fn initialize_cpu_subsystem<C: CpuInfo>() -> crate::error::Result<Interrupts> {
+    #[cfg(target_arch = "aarch64")]
+    patina_internal_cpu::aarch64::psci::configure_conduit(C::PSCI_CONDUIT).map_err(|error| {
+        log::error!("Failed to configure the platform PSCI conduit: {error:?}");
+        crate::error::EfiError::AlreadyStarted
+    })?;
+
     let mut cpu = EfiCpu::default();
 
     cpu.initialize().inspect_err(|err| {
@@ -149,7 +163,7 @@ pub fn initialize_cpu_subsystem(
     })?;
 
     let mut interrupt_manager = Interrupts::new();
-    interrupt_manager.initialize(exception_handlers).inspect_err(|err| {
+    interrupt_manager.initialize(C::exception_handlers()).inspect_err(|err| {
         log::error!("Failed to initialize Interrupt Manager: {err}");
     })?;
 
@@ -177,5 +191,7 @@ mod tests {
 
         assert!(<TestPlatform as CpuInfo>::perf_timer_frequency().is_none());
         assert!(<TestPlatform as CpuInfo>::exception_handlers().is_empty());
+        #[cfg(target_arch = "aarch64")]
+        assert_eq!(<TestPlatform as CpuInfo>::PSCI_CONDUIT, PsciConduit::Smc);
     }
 }
