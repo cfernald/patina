@@ -45,6 +45,7 @@ patina_mtrr = { version = "3" }
 patina_paging = { version = "11.1.1" }
 patina_pcd = { version = "24.6.1", path = "components/patina_pcd" }
 patina_performance = { version = "24.6.1", path = "components/patina_performance" }
+patina_random = { version = "24.6.1", path = "components/patina_random" }
 patina_smbios = { version = "24.6.1", path = "components/patina_smbios" }
 patina_stacktrace = { version = "24.6.1", path = "core/patina_stacktrace" }
 patina_test = { version = "24.6.1", path = "components/patina_test" }
