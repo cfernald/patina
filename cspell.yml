@@ -55,8 +55,6 @@ words:
   - cdrom
   - celeron
   - chardev
-  - mwait
-  - xapic
   - clangpdb
   - cntfrq
   - cntpct
@@ -104,8 +102,8 @@ words:
   - fnent
   - funty
   - fvmain
-  - fxsave
   - fxrstor
+  - fxsave
   - gantt
   - gdbstub
   - genfw
@@ -163,6 +161,7 @@ words:
   - msdia
   - mtrrcap
   - mtrrs
+  - mwait
   - nasmb
   - nestedfv
   - nocapture
@@ -221,9 +220,10 @@ words:
   - rustonomicon
   - rwlock
   - sgram
-  - smbus
   - smbase
   - smbases
+  - smbus
+  - smccc
   - smcport
   - smiport
   - smmrevid
@@ -281,6 +281,7 @@ words:
   - withf
   - writelncrlf
   - wrmsr
+  - xapic
   - xdata
   - xtask
   - xxxxxxxxxb
