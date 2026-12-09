@@ -9,7 +9,6 @@
 //! SPDX-License-Identifier: Apache-2.0
 //!
 
-#[cfg(target_arch = "x86_64")] // Will use for aarch64 too.
 pub(crate) mod control;
 
 mod work;
@@ -51,41 +50,49 @@ pub enum Processor {
 #[derive(Clone, Copy)]
 pub struct ProcessorHandOff {
     /// Architecture specific ID of the processor.
-    pub processor_id: u32,
+    pub processor_id: u64,
     /// Whether the processor passed its built-in self-test in PEI.
     pub healthy: bool,
-    /// Address of the word the AP monitors for the wake-up signal value.
+    /// Address of the word the AP monitors for the wake-up signal value; unused for cold start.
     pub startup_signal_address: u64,
-    /// Address of the slot into which the BSP writes the AP entry-point address.
+    /// Address of the slot into which the BSP writes the AP entry-point address; unused for cold start.
     pub startup_procedure_address: u64,
 }
 
 /// Multiprocessor handoff, gathered from the platform HOBs.
 pub struct MpHandOffInfo<'a> {
-    /// Pointer width (in bytes) of the phase that produced the handoff.
+    /// Pointer width (in bytes) of the AP wait loop, or [`Self::COLD_START_MODE`] for off APs.
     pub wait_loop_execution_mode: u32,
-    /// Value the BSP writes to each AP's startup signal address to wake it.
+    /// Value the BSP writes to each AP's startup signal address to wake it; unused for cold start.
     pub startup_signal_value: u32,
     /// Per-processor handoff records (including the BSP entry)
     pub processors: &'a [ProcessorHandOff],
+}
+
+impl MpHandOffInfo<'_> {
+    /// No inherited wait loop: APs are off and require architecture-specific cold startup.
+    pub const COLD_START_MODE: u32 = 0;
 }
 
 /// Architecture abstraction interface for multiprocessor management.
 ///
 /// This trait explicitly only operates on the APs, and not the BSP. The BSP
 /// is not included in dispatching, counts, indexes, etc.
-#[cfg_attr(any(test, feature = "mockall"), automock)]
+#[cfg_attr(any(test, feature = "mockall"), automock(type Context = ApContext;))]
 pub trait MpDispatcher: Sized {
+    /// Persistent, architecture-specific context allocated for each AP.
+    type Context: 'static;
+
     /// Creates multiprocessor support and its architecture-specific memory.
     fn initialize(
         memory_manager: &dyn MemoryManager,
         timer: Service<dyn ArchTimerFunctionality>,
     ) -> Result<Self, EfiError>;
 
-    /// Migrates each AP from its handoff loop into the dispatcher.
+    /// Starts each AP using the architecture-specific startup source.
     fn setup_aps<'a>(
         &mut self,
-        contexts: &'static mut [ApContext],
+        contexts: &'static mut [Self::Context],
         handoff: Option<MpHandOffInfo<'a>>,
     ) -> Result<(), EfiError>;
 
@@ -112,10 +119,10 @@ pub trait MpDispatcher: Sized {
     fn who_am_i(&self) -> Option<Processor>;
 
     /// Architectural processor ID of the BSP.
-    fn bsp_processor_id(&self) -> u32;
+    fn bsp_processor_id(&self) -> u64;
 
     /// Architectural processor ID recorded for the AP at `index`.
-    fn ap_processor_id(&self, index: usize) -> Option<u32>;
+    fn ap_processor_id(&self, index: usize) -> Option<u64>;
 
     /// Whether the AP at `index` has completed the dispatch identified by `work_id`
     fn ap_finished(&self, index: usize, work_id: u64) -> bool;
@@ -135,6 +142,9 @@ pub trait MpDispatcher: Sized {
     /// Returns `true` when recovery completes within the architecture-specific
     /// health deadline. A `false` result still guarantees termination, but the
     /// caller should consider the processor unhealthy and unavailable.
+    ///
+    /// `AArch64` currently fails stop if the procedure is still executing:
+    /// PSCI does not provide remote termination, and recovery is not implemented.
     fn abort_ap(&self, index: usize, work_id: u64) -> bool;
 
     /// Quiesce every AP for OS handoff at `ExitBootServices`, leaving them in the
