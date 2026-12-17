@@ -45,7 +45,7 @@ mod notification;
 mod protocol;
 mod services;
 
-use hob::{MpHandOff, MpHandOffConfig, MpInformation2};
+use hob::{ArmMpCoreInfo, MpHandOff, MpHandOffConfig, MpInformation2};
 use patina_internal_cpu::mp::{ApContext, MpDispatcher, MpSupport};
 use protocol::MpProtocolWrapper;
 use services::MpServices;
@@ -71,7 +71,12 @@ pub(crate) struct MpServicesProtocolInstaller;
 pub(crate) struct MpBistReporter;
 
 /// Optional MP HOBs consumed by [`MpServicesComponent`].
-type MpHobParams<'h> = (Option<Hob<'h, MpInformation2>>, Option<Hob<'h, MpHandOff>>, Option<Hob<'h, MpHandOffConfig>>);
+type MpHobParams<'h> = (
+    Option<Hob<'h, MpInformation2>>,
+    Option<Hob<'h, MpHandOff>>,
+    Option<Hob<'h, MpHandOffConfig>>,
+    Option<Hob<'h, ArmMpCoreInfo>>,
+);
 
 #[component]
 impl MpServicesComponent {
@@ -84,10 +89,10 @@ impl MpServicesComponent {
         hobs: MpHobParams<'_>,
         storage: &mut Storage,
     ) -> Result<(), EfiError> {
-        let (mp_info, mp_handoff, mp_handoff_config) = hobs;
+        let (mp_info, mp_handoff, mp_handoff_config, arm_core_info) = hobs;
 
         // Collect context and config.
-        let parsed_hobs = MpHobs::parse_hobs(mp_info, mp_handoff, mp_handoff_config);
+        let parsed_hobs = MpHobs::parse_hobs(mp_info, mp_handoff, mp_handoff_config, arm_core_info);
         let handoff = parsed_hobs.build_handoff();
         let ap_count = handoff.as_ref().map_or(0, |handoff| handoff.processors.len().saturating_sub(1));
 
@@ -556,7 +561,7 @@ mod tests {
                 Service::mock(Box::new(MockTimerEventServices::new())),
                 memory_service(memory),
                 Service::mock(Box::new(MockArchTimerFunctionality::new())),
-                (None, Some(handoff), Some(config)),
+                (None, Some(handoff), Some(config), None),
                 &mut storage,
             ),
             Err(EfiError::OutOfResources)

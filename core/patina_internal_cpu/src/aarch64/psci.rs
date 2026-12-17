@@ -46,8 +46,6 @@ static PSCI_CONDUIT: Once<Conduit> = Once::new();
 /// Configures the platform-wide PSCI conduit without issuing a firmware call.
 ///
 /// CPU initialization must call this before constructing a [`Psci`] client.
-/// Repeating the same configuration is allowed; a different conduit returns
-/// [`PsciError::AlreadyConfigured`] without changing the existing selection.
 pub fn configure_conduit(conduit: Conduit) -> Result<(), PsciError> {
     configure(&PSCI_CONDUIT, conduit)
 }
@@ -60,8 +58,6 @@ fn configure(config: &Once<Conduit>, conduit: Conduit) -> Result<(), PsciError> 
 pub const MPIDR_AFFINITY_MASK: u64 = 0x0000_00FF_00FF_FFFF;
 
 /// PSCI client using the platform-selected SMCCC conduit.
-///
-/// Tests and the `mockall` feature expose `MockPsci` for injecting protocol results.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Psci {
     conduit: Conduit,
